@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Proof of Reality — Live Capture &amp; Verify</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --border: #243044;
+      --text: #e6edf7;
+      --muted: #8ea0b8;
+      --accent: #3b82f6;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 28px 16px; }
+    .container { max-width: 960px; margin: 0 auto; }
+    h1 { margin: 0 0 8px; font-size: 28px; }
+    .subtitle { color: var(--muted); margin: 0 0 24px; font-size: 15px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+    .card h2 { margin: 0 0 8px; font-size: 18px; }
+    .card p { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+    input[type="file"], input[type="text"] {
+      width: 100%; padding: 10px 12px; margin-bottom: 12px;
+      background: #0b0f17; border: 1px solid var(--border); border-radius: 8px; color: var(--text);
+    }
+    button, a.btn-link {
+      display: inline-block; text-align: center; text-decoration: none;
+      width: 100%; padding: 11px; border: none; border-radius: 8px;
+      background: var(--accent); color: white; font-weight: 600; cursor: pointer; font-size: 14px;
+      margin-bottom: 8px;
+    }
+    button.secondary { background: #1e293b; }
+    button.green { background: var(--green); color: #052e16; }
+    button:hover, a.btn-link:hover { opacity: 0.92; }
+    video {
+      width: 100%; border-radius: 10px; background: #000; border: 1px solid var(--border);
+      margin-bottom: 10px; display: none;
+    }
+    .result {
+      margin-top: 22px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; display: none;
+    }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .badge-green { background: rgba(16,185,129,0.15); color: var(--green); }
+    .badge-amber { background: rgba(245,158,11,0.15); color: var(--amber); }
+    .badge-red { background: rgba(239,68,68,0.15); color: var(--red); }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .btn-row a { flex: 1; min-width: 200px; }
+    pre {
+      background: #0b0f17; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; overflow-x: auto; font-size: 12px; color: #cbd5e1; margin: 10px 0 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Proof of Reality</h1>
+    <p class="subtitle">Live camera capture, cryptographic Ed25519 signing, perceptual verification &amp; Merkle Ledger.</p>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. Live Camera Capture</h2>
+        <p>Snap a real-time photo directly from your phone or webcam and sign it immediately.</p>
+        <video id="cameraPreview" autoplay playsinline muted></video>
+        <canvas id="captureCanvas" style="display:none;"></canvas>
+        <input type="text" id="liveNote" placeholder="Optional note (e.g. Live street scene)" />
+        <button id="startCamBtn" class="secondary" onclick="startCamera()">Open Camera</button>
+        <button id="snapBtn" class="green" style="display:none;" onclick="snapAndSign()">Snap &amp; Sign Live Photo</button>
+      </div>
+
+      <div class="card">
+        <h2>2. Sign Existing File</h2>
+        <p>Sign a photo or document from your device with Ed25519 + perceptual hash.</p>
+        <input type="file" id="signFile" />
+        <input type="text" id="creatorNote" placeholder="Optional note" />
+        <button onclick="signUploadedFile()">Sign &amp; Create Proof</button>
+      </div>
+
+      <div class="card">
+        <h2>3. Verify Any File</h2>
+        <p>Check if a file is an exact original, a compressed copy, or unverified.</p>
+        <input type="file" id="verifyFile" />
+        <button onclick="verifyFile()">Verify Authenticity</button>
+      </div>
+    </div>
+
+    <div class="result" id="resultBox">
+      <div id="statusBadge" class="badge"></div>
+      <div id="summaryText" style="font-size: 14px; margin-bottom: 12px;"></div>
+      <div class="btn-row">
+        <a id="shareLink" class="btn-link" style="display:none;" target="_blank">Open Public Proof Certificate</a>
+        <a id="downloadLink" class="btn-link" style="display:none; background:#1e293b;" download="signed_capture.jpg">Download Signed Photo</a>
+      </div>
+      <pre id="jsonOut"></pre>
+    </div>
+  </div>
+
+  <script>
+    let activeStream = null;
+    let lastCapturedUrl = null;
+
+    function showResult(badgeText, badgeClass, summary, proofId, downloadUrl, data) {
+      const box = document.getElementById("resultBox");
+      const badge = document.getElementById("statusBadge");
+      const shareLink = document.getElementById("shareLink");
+      const dlLink = document.getElementById("downloadLink");
+
+      badge.textContent = badgeText;
+      badge.className = "badge " + badgeClass;
+      document.getElementById("summaryText").textContent = summary;
+
+      if (proofId) {
+        shareLink.href = "/p/" + proofId;
+        shareLink.style.display = "inline-block";
+      } else {
+        shareLink.style.display = "none";
+      }
+
+      if (downloadUrl) {
+        dlLink.href = downloadUrl;
+        dlLink.download = (proofId || "capture") + ".jpg";
+        dlLink.style.display = "inline-block";
+      } else {
+        dlLink.style.display = "none";
+      }
+
+      document.getElementById("jsonOut").textContent = JSON.stringify(data, null, 2);
+      box.style.display = "block";
+    }
+
+    async function startCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("Camera access requires localhost or an HTTPS link.");
+        return;
+      }
+      try {
+        activeStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" },
+          audio: false
+        });
+        const video = document.getElementById("cameraPreview");
+        video.srcObject = activeStream;
+        video.style.display = "block";
+        document.getElementById("startCamBtn").style.display = "none";
+        document.getElementById("snapBtn").style.display = "block";
+      } catch (err) {
+        alert("Could not access camera: " + err.message);
+      }
+    }
+
+    async function snapAndSign() {
+      const video = document.getElementById("cameraPreview");
+      const canvas = document.getElementById("captureCanvas");
+      canvas.width = video.videoWidth || 1280;
+      canvas.height = video.videoHeight || 720;
+      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      canvas.toBlob(async (blob) => {
+        if (!blob) return alert("Failed to capture image.");
+        if (lastCapturedUrl) URL.revokeObjectURL(lastCapturedUrl);
+        lastCapturedUrl = URL.createObjectURL(blob);
+
+        const form = new FormData();
+        form.append("file", blob, "live_capture.jpg");
+        form.append("creator_note", document.getElementById("liveNote").value);
+        form.append("capture_mode", "live_camera");
+
+        const res = await fetch("/v1/sign", { method: "POST", body: form });
+        const data = await res.json();
+        showResult(
+          data.status + " (LIVE CAMERA)",
+          "badge-green",
+          "Live capture signed! Proof ID: " + data.proof_id + " (Merkle Leaf #" + data.merkle_leaf_index + ")",
+          data.proof_id,
+          lastCapturedUrl,
+          data
+        );
+      }, "image/jpeg", 0.92);
+    }
+
+    async function signUploadedFile() {
+      const fileInput = document.getElementById("signFile");
+      if (!fileInput.files.length) return alert("Pick a file first.");
+      const form = new FormData();
+      form.append("file", fileInput.files[0]);
+      form.append("creator_note", document.getElementById("creatorNote").value);
+      form.append("capture_mode", "file_upload");
+
+      const res = await fetch("/v1/sign", { method: "POST", body: form });
+      const data = await res.json();
+      showResult(
+        data.status,
+        "badge-green",
+        "Proof ID: " + data.proof_id + " (Merkle Leaf #" + data.merkle_leaf_index + ")",
+        data.proof_id,
+        null,
+        data
+      );
+    }
+
+    async function verifyFile() {
+      const fileInput = document.getElementById("verifyFile");
+      if (!fileInput.files.length) return alert("Pick a file first.");
+      const form = new FormData();
+      form.append("file", fileInput.files[0]);
+
+      const res = await fetch("/v1/verify", { method: "POST", body: form });
+      const data = await res.json();
+
+      if (data.status === "VERIFIED_EXACT") {
+        showResult("VERIFIED EXACT (100%)", "badge-green", "Exact untouched match for Proof ID: " + data.proof_id, data.proof_id, null, data);
+      } else if (data.status === "VERIFIED_REENCODED") {
+        showResult(
+          "VERIFIED COMPRESSED COPY (" + data.similarity_percent + "%)",
+          "badge-amber",
+          "Matches original Proof ID: " + data.proof_id + " (survived resizing/compression).",
+          data.proof_id,
+          null,
+          data
+        );
+      } else {
+        showResult("UNVERIFIED", "badge-red", data.reason || "No matching proof found.", null, null, data);
+      }
+    }
+  </script>
+</body>
+</html>
