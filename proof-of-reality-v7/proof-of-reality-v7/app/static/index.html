@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Proof of Reality — Photo, Video, Voice &amp; Private Hashing</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --border: #243044;
+      --text: #e6edf7;
+      --muted: #8ea0b8;
+      --accent: #3b82f6;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px 14px; }
+    .container { max-width: 1020px; margin: 0 auto; }
+    h1 { margin: 0 0 8px; font-size: 28px; }
+    .subtitle { color: var(--muted); margin: 0 0 18px; font-size: 15px; }
+    .privacy-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      background: #10192b; border: 1px solid #1e3a5f; border-radius: 12px;
+      padding: 12px 16px; margin-bottom: 20px; font-size: 13px;
+    }
+    .privacy-bar label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; color: #93c5fd; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(295px, 1fr)); gap: 18px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+    .card h2 { margin: 0 0 6px; font-size: 18px; }
+    .tier-tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; margin-bottom: 10px; }
+    .tier-high { background: rgba(16,185,129,0.16); color: var(--green); }
+    .tier-mid { background: rgba(245,158,11,0.16); color: var(--amber); }
+    .card p { color: var(--muted); font-size: 13px; margin: 0 0 12px; line-height: 1.4; }
+    .mode-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .mode-tab {
+      flex: 1; padding: 7px 6px; border-radius: 8px; border: 1px solid var(--border);
+      background: #0b0f17; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .mode-tab.active { background: #1e3a8a; color: white; border-color: var(--accent); }
+    input[type="file"], input[type="text"] {
+      width: 100%; padding: 10px 12px; margin-bottom: 10px;
+      background: #0b0f17; border: 1px solid var(--border); border-radius: 8px; color: var(--text);
+    }
+    button, a.btn-link {
+      display: inline-block; text-align: center; text-decoration: none;
+      width: 100%; padding: 11px; border: none; border-radius: 8px;
+      background: var(--accent); color: white; font-weight: 600; cursor: pointer; font-size: 14px;
+      margin-bottom: 8px;
+    }
+    button.secondary { background: #1e293b; }
+    button.green { background: var(--green); color: #052e16; }
+    button.red { background: var(--red); color: white; }
+    button:hover, a.btn-link:hover { opacity: 0.92; }
+    video {
+      width: 100%; border-radius: 10px; background: #000; border: 1px solid var(--border);
+      margin-bottom: 10px; display: none;
+    }
+    .challenge-box {
+      display: none; background: #0b0f17; border: 1px dashed var(--green);
+      border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; font-size: 12px; color: #a7f3d0;
+    }
+    .passkey-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #0b0f17; border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; margin-bottom: 10px; font-size: 12px; color: var(--muted);
+    }
+    .result {
+      margin-top: 22px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; display: none;
+    }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .badge-green { background: rgba(16,185,129,0.15); color: var(--green); }
+    .badge-amber { background: rgba(245,158,11,0.15); color: var(--amber); }
+    .badge-red { background: rgba(239,68,68,0.15); color: var(--red); }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .btn-row a, .btn-row button { flex: 1; min-width: 170px; }
+    pre {
+      background: #0b0f17; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; overflow-x: auto; font-size: 12px; color: #cbd5e1; margin: 10px 0 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Proof of Reality</h1>
+    <p class="subtitle">Live Photo, Video &amp; Voice capture, Privacy-First Local Hashing, Hardware Passkeys &amp; Merkle Ledger. <a href="/transparency" style="color:#60a5fa; text-decoration:none; font-weight:600;">View Public Transparency Log &rarr;</a></p>
+
+    <div class="privacy-bar">
+      <label>
+        <input type="checkbox" id="privacyModeToggle" checked />
+        Privacy-First Mode (Hash locally on your device — raw files never leave your phone)
+      </label>
+      <span style="color: var(--muted);">Only SHA-256 &amp; perceptual fingerprints are sent when checked.</span>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. Live Camera &amp; Voice</h2>
+        <span class="tier-tag tier-high">HIGHEST TRUST — ANTI-SPOOF</span>
+        <p>Capture live Photo, Video+Audio, or Voice with a single-use server challenge &amp; optional device passkey.</p>
+
+        <div class="mode-tabs">
+          <button class="mode-tab active" id="tabPhoto" onclick="setLiveMode('photo')">Photo</button>
+          <button class="mode-tab" id="tabVideo" onclick="setLiveMode('video')">Video + Mic</button>
+          <button class="mode-tab" id="tabAudio" onclick="setLiveMode('audio')">Voice Only</button>
+        </div>
+
+        <div class="passkey-row">
+          <span id="passkeyStatus">Device Passkey: Not linked</span>
+          <button class="secondary" style="width:auto; padding:6px 10px; margin:0; font-size:12px;" onclick="registerPasskey()">Link Passkey</button>
+        </div>
+
+        <div id="challengeBox" class="challenge-box"></div>
+        <video id="cameraPreview" autoplay playsinline muted></video>
+        <canvas id="captureCanvas" style="display:none;"></canvas>
+        <input type="text" id="liveNote" placeholder="Optional note (e.g. Live street scene)" />
+        <button id="startCamBtn" class="secondary" onclick="startLiveDevice()">Open Camera / Mic</button>
+        <button id="snapBtn" class="green" style="display:none;" onclick="snapPhoto()">Snap &amp; Sign Live Photo</button>
+        <button id="recStartBtn" class="green" style="display:none;" onclick="startRecording()">Start Recording Clip</button>
+        <button id="recStopBtn" class="red" style="display:none;" onclick="stopRecording()">Stop &amp; Sign Clip</button>
+      </div>
+
+      <div class="card">
+        <h2>2. Timestamp Existing File</h2>
+        <span class="tier-tag tier-mid">TIMESTAMP ONLY — ORIGIN UNVERIFIED</span>
+        <p>Supports Photos, Videos, Voice Notes, or Documents. Proves the file existed at this time.</p>
+        <input type="file" id="signFile" />
+        <input type="text" id="creatorNote" placeholder="Optional note" />
+        <button onclick="signUploadedFile()">Timestamp &amp; Sign</button>
+      </div>
+
+      <div class="card">
+        <h2>3. Verify Any File</h2>
+        <p>Verify Photos, Videos, Voice Notes, or Documents (privately on-device when Privacy Mode is on).</p>
+        <input type="file" id="verifyFile" />
+        <button onclick="verifyFile()">Verify Authenticity</button>
+      </div>
+    </div>
+
+    <div class="result" id="resultBox">
+      <div id="statusBadge" class="badge"></div>
+      <div id="summaryText" style="font-size: 14px; margin-bottom: 12px;"></div>
+      <div class="btn-row">
+        <a id="shareLink" class="btn-link" style="display:none;" target="_blank">Open Public Proof Certificate</a>
+        <button id="nativeShareBtn" class="green" style="display:none;" onclick="shareCurrentProof()">Share Proof Link</button>
+        <a id="downloadLink" class="btn-link" style="display:none; background:#1e293b;">Download Signed Media</a>
+      </div>
+      <pre id="jsonOut"></pre>
+    </div>
+  </div>
+
+  <script>
+    let liveMode = "photo";
+    let activeStream = null;
+    let activeCameraLabel = "";
+    let activeChallenge = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let lastCapturedUrl = null;
+    let lastProofUrl = null;
+
+    function isPrivacyMode() {
+      return document.getElementById("privacyModeToggle").checked;
+    }
+
+    function setLiveMode(mode) {
+      liveMode = mode;
+      ["tabPhoto", "tabVideo", "tabAudio"].forEach(id => document.getElementById(id).classList.remove("active"));
+      if (mode === "photo") document.getElementById("tabPhoto").classList.add("active");
+      if (mode === "video") document.getElementById("tabVideo").classList.add("active");
+      if (mode === "audio") document.getElementById("tabAudio").classList.add("active");
+
+      if (activeStream) {
+        activeStream.getTracks().forEach(t => t.stop());
+        activeStream = null;
+      }
+      document.getElementById("cameraPreview").style.display = "none";
+      document.getElementById("startCamBtn").style.display = "block";
+      document.getElementById("snapBtn").style.display = "none";
+      document.getElementById("recStartBtn").style.display = "none";
+      document.getElementById("recStopBtn").style.display = "none";
+    }
+
+    function updatePasskeyUI() {
+      const credId = localStorage.getItem("por_passkey_id");
+      document.getElementById("passkeyStatus").textContent = credId
+        ? "Device Passkey: Linked (" + credId.slice(0, 10) + "...)"
+        : "Device Passkey: Not linked (optional)";
+    }
+    updatePasskeyUI();
+
+    function b64urlToBuf(str) {
+      const pad = "=".repeat((4 - (str.length % 4)) % 4);
+      const b64 = (str + pad).replace(/-/g, "+").replace(/_/g, "/");
+      const raw = atob(b64);
+      return Uint8Array.from(raw, c => c.charCodeAt(0)).buffer;
+    }
+
+    function bufToB64url(buf) {
+      const bytes = new Uint8Array(buf);
+      let bin = "";
+      bytes.forEach(b => bin += String.fromCharCode(b));
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    async function computeSha256Hex(arrayBuffer) {
+      const hashBuf = await crypto.subtle.digest("SHA-256", arrayBuffer);
+      return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function computeImageDhash256FromBlob(blob) {
+      try {
+        const bmp = await createImageBitmap(blob);
+        const c = document.createElement("canvas");
+        c.width = 17;
+        c.height = 16;
+        const ctx = c.getContext("2d");
+        ctx.drawImage(bmp, 0, 0, 17, 16);
+        const data = ctx.getImageData(0, 0, 17, 16).data;
+        const gray = [];
+        for (let i = 0; i < data.length; i += 4) {
+          gray.push(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+        }
+        let hex = "";
+        for (let row = 0; row < 16; row++) {
+          let nibble = 0;
+          let count = 0;
+          for (let col = 0; col < 16; col++) {
+            const bit = gray[row * 17 + col] > gray[row * 17 + col + 1] ? 1 : 0;
+            nibble = (nibble << 1) | bit;
+            count++;
+            if (count === 4) {
+              hex += nibble.toString(16);
+              nibble = 0;
+              count = 0;
+            }
+          }
+        }
+        return hex;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function computeVideoMiddleFrameDhash256(blob) {
+      return new Promise((resolve) => {
+        try {
+          const v = document.createElement("video");
+          v.muted = true;
+          v.playsInline = true;
+          v.src = URL.createObjectURL(blob);
+          v.onloadedmetadata = () => {
+            v.currentTime = Math.min(0.5, (v.duration || 1) / 2);
+          };
+          v.onseeked = async () => {
+            const c = document.createElement("canvas");
+            c.width = 17;
+            c.height = 16;
+            c.getContext("2d").drawImage(v, 0, 0, 17, 16);
+            URL.revokeObjectURL(v.src);
+            c.toBlob(async (frameBlob) => {
+              resolve(frameBlob ? await computeImageDhash256FromBlob(frameBlob) : null);
+            }, "image/png");
+          };
+          v.onerror = () => resolve(null);
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    }
+
+    async function computeAudioFingerprint64(arrayBuffer) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        const ctx = new AudioCtx();
+        const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+        const samples = decoded.getChannelData(0);
+        const buckets = 65;
+        const step = Math.max(1, Math.floor(samples.length / buckets));
+        const energies = [];
+        for (let i = 0; i < buckets; i++) {
+          let sum = 0;
+          const start = i * step;
+          const end = Math.min(samples.length, start + step);
+          for (let j = start; j < end; j++) sum += samples[j] * samples[j];
+          energies.push(Math.sqrt(sum / Math.max(1, end - start)));
+        }
+        let hex = "";
+        let nibble = 0;
+        let count = 0;
+        for (let i = 0; i < 64; i++) {
+          const bit = energies[i] > energies[i + 1] ? 1 : 0;
+          nibble = (nibble << 1) | bit;
+          count++;
+          if (count === 4) {
+            hex += nibble.toString(16);
+            nibble = 0;
+            count = 0;
+          }
+        }
+        ctx.close();
+        return hex;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function extractLocalFingerprints(blob, mimeType) {
+      const buf = await blob.arrayBuffer();
+      const sha256 = await computeSha256Hex(buf);
+      let phash = null;
+      let afp = null;
+      let kind = "document";
+
+      if (mimeType.startsWith("image/")) {
+        kind = "image";
+        phash = await computeImageDhash256FromBlob(blob);
+      } else if (mimeType.startsWith("video/")) {
+        kind = "video";
+        phash = await computeVideoMiddleFrameDhash256(blob);
+        afp = await computeAudioFingerprint64(buf);
+      } else if (mimeType.startsWith("audio/")) {
+        kind = "audio";
+        afp = await computeAudioFingerprint64(buf);
+      }
+      return { sha256, phash, afp, kind, byteSize: buf.byteLength };
+    }
+
+    async function registerPasskey() {
+      if (!window.PublicKeyCredential) return alert("WebAuthn Passkeys are not supported in this browser.");
+      try {
+        const challenge = crypto.getRandomValues(new Uint8Array(32));
+        const userId = crypto.getRandomValues(new Uint8Array(16));
+        const cred = await navigator.credentials.create({
+          publicKey: {
+            challenge,
+            rp: { name: "Proof of Reality", id: window.location.hostname },
+            user: { id: userId, name: "creator@proof-of-reality", displayName: "Creator Device" },
+            pubKeyCredParams: [{ alg: -7, type: "public-key" }, { alg: -257, type: "public-key" }],
+            authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
+            timeout: 60000
+          }
+        });
+        localStorage.setItem("por_passkey_id", cred.id);
+        updatePasskeyUI();
+        alert("Device Passkey linked!");
+      } catch (err) {
+        alert("Passkey setup cancelled: " + err.message);
+      }
+    }
+
+    async function signWithPasskey(nonceText) {
+      const credId = localStorage.getItem("por_passkey_id");
+      if (!credId || !window.PublicKeyCredential) return null;
+      try {
+        const assertion = await navigator.credentials.get({
+          publicKey: {
+            challenge: new TextEncoder().encode(nonceText),
+            rpId: window.location.hostname,
+            allowCredentials: [{ id: b64urlToBuf(credId), type: "public-key" }],
+            userVerification: "required",
+            timeout: 60000
+          }
+        });
+        return { credentialId: credId, signatureB64: bufToB64url(assertion.response.signature) };
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function showResult(badgeText, badgeClass, summary, proofId, downloadUrl, downloadName, data) {
+      const box = document.getElementById("resultBox");
+      const badge = document.getElementById("statusBadge");
+      const shareLink = document.getElementById("shareLink");
+      const nativeBtn = document.getElementById("nativeShareBtn");
+      const dlLink = document.getElementById("downloadLink");
+
+      badge.textContent = badgeText;
+      badge.className = "badge " + badgeClass;
+      document.getElementById("summaryText").textContent = summary;
+
+      if (proofId) {
+        lastProofUrl = window.location.origin + "/p/" + proofId;
+        shareLink.href = "/p/" + proofId;
+        shareLink.style.display = "inline-block";
+        nativeBtn.style.display = "inline-block";
+      } else {
+        lastProofUrl = null;
+        shareLink.style.display = "none";
+        nativeBtn.style.display = "none";
+      }
+
+      if (downloadUrl) {
+        dlLink.href = downloadUrl;
+        dlLink.download = downloadName || "signed_media";
+        dlLink.style.display = "inline-block";
+      } else {
+        dlLink.style.display = "none";
+      }
+
+      document.getElementById("jsonOut").textContent = JSON.stringify(data, null, 2);
+      box.style.display = "block";
+    }
+
+    async function refreshChallenge() {
+      const chRes = await fetch("/v1/challenge");
+      activeChallenge = await chRes.json();
+      const chBox = document.getElementById("challengeBox");
+      chBox.textContent = "Active Challenge Nonce: " + activeChallenge.nonce + " (expires in 90s)";
+      chBox.style.display = "block";
+    }
+
+    async function startLiveDevice() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return alert("Camera/Mic requires localhost or HTTPS.");
+      }
+      try {
+        await refreshChallenge();
+        const constraints = liveMode === "audio"
+          ? { audio: true, video: false }
+          : { video: { facingMode: "environment" }, audio: liveMode === "video" };
+        activeStream = await navigator.mediaDevices.getUserMedia(constraints);
+        const track = activeStream.getVideoTracks()[0] || activeStream.getAudioTracks()[0];
+        activeCameraLabel = track ? (track.label || "") : "";
+
+        const video = document.getElementById("cameraPreview");
+        if (liveMode !== "audio") {
+          video.srcObject = activeStream;
+          video.style.display = "block";
+        }
+        document.getElementById("startCamBtn").style.display = "none";
+        if (liveMode === "photo") {
+          document.getElementById("snapBtn").style.display = "block";
+        } else {
+          document.getElementById("recStartBtn").style.display = "block";
+        }
+      } catch (err) {
+        alert("Could not start device: " + err.message);
+      }
+    }
+
+    async function submitCapturedBlob(blob, filename, mimeType, captureMode, mediaKind) {
+      if (lastCapturedUrl) URL.revokeObjectURL(lastCapturedUrl);
+      lastCapturedUrl = URL.createObjectURL(blob);
+      const passkeyProof = await signWithPasskey(activeChallenge.nonce);
+      const note = document.getElementById("liveNote").value;
+
+      let res;
+      if (isPrivacyMode()) {
+        const fp = await extractLocalFingerprints(blob, mimeType);
+        res = await fetch("/v1/sign-hash", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sha256_exact: fp.sha256,
+            perceptual_hash: fp.phash,
+            audio_fingerprint: fp.afp,
+            media_kind: mediaKind,
+            filename,
+            mime_type: mimeType,
+            byte_size: fp.byteSize,
+            creator_note: note,
+            capture_mode: captureMode,
+            challenge_id: activeChallenge.challenge_id,
+            camera_label: activeCameraLabel,
+            webauthn_credential_id: passkeyProof ? passkeyProof.credentialId : null,
+            webauthn_signature_b64: passkeyProof ? passkeyProof.signatureB64 : null,
+          }),
+        });
+      } else {
+        const fp = await extractLocalFingerprints(blob, mimeType);
+        const form = new FormData();
+        form.append("file", blob, filename);
+        form.append("creator_note", note);
+        form.append("capture_mode", captureMode);
+        form.append("media_kind", mediaKind);
+        if (fp.phash) form.append("perceptual_hash", fp.phash);
+        if (fp.afp) form.append("audio_fingerprint", fp.afp);
+        form.append("challenge_id", activeChallenge.challenge_id);
+        form.append("camera_label", activeCameraLabel);
+        if (passkeyProof) {
+          form.append("webauthn_credential_id", passkeyProof.credentialId);
+          form.append("webauthn_signature_b64", passkeyProof.signatureB64);
+        }
+        res = await fetch("/v1/sign", { method: "POST", body: form });
+      }
+
+      const data = await res.json();
+      if (!res.ok) {
+        return showResult("REJECTED", "badge-red", data.detail || "Capture rejected.", null, null, null, data);
+      }
+      await refreshChallenge();
+      showResult(
+        data.trust_tier + " (" + mediaKind.toUpperCase() + ")",
+        "badge-green",
+        "Signed (" + (isPrivacyMode() ? "Privacy-First Local Hash" : "Standard") + ")! Proof ID: " + data.proof_id,
+        data.proof_id,
+        lastCapturedUrl,
+        filename,
+        data
+      );
+    }
+
+    async function snapPhoto() {
+      const video = document.getElementById("cameraPreview");
+      const canvas = document.getElementById("captureCanvas");
+      canvas.width = video.videoWidth || 1280;
+      canvas.height = video.videoHeight || 720;
+      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(async (blob) => {
+        if (!blob) return alert("Failed to capture photo.");
+        await submitCapturedBlob(blob, "live_capture.jpg", "image/jpeg", "live_camera", "image");
+      }, "image/jpeg", 0.92);
+    }
+
+    function startRecording() {
+      recordedChunks = [];
+      mediaRecorder = new MediaRecorder(activeStream);
+      mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+      mediaRecorder.onstop = async () => {
+        const mimeType = mediaRecorder.mimeType || (liveMode === "video" ? "video/webm" : "audio/webm");
+        const ext = mimeType.includes("mp4") ? "mp4" : "webm";
+        const blob = new Blob(recordedChunks, { type: mimeType });
+        await submitCapturedBlob(
+          blob,
+          liveMode === "video" ? `live_video.${ext}` : `live_voice.${ext}`,
+          mimeType,
+          liveMode === "video" ? "live_video" : "live_audio",
+          liveMode === "video" ? "video" : "audio"
+        );
+      };
+      mediaRecorder.start();
+      document.getElementById("recStartBtn").style.display = "none";
+      document.getElementById("recStopBtn").style.display = "block";
+    }
+
+    function stopRecording() {
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        mediaRecorder.stop();
+      }
+      document.getElementById("recStopBtn").style.display = "none";
+      document.getElementById("recStartBtn").style.display = "block";
+    }
+
+    async function signUploadedFile() {
+      const fileInput = document.getElementById("signFile");
+      if (!fileInput.files.length) return alert("Pick a file first.");
+      const file = fileInput.files[0];
+      const note = document.getElementById("creatorNote").value;
+      const fp = await extractLocalFingerprints(file, file.type || "application/octet-stream");
+
+      let res;
+      if (isPrivacyMode()) {
+        res = await fetch("/v1/sign-hash", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sha256_exact: fp.sha256,
+            perceptual_hash: fp.phash,
+            audio_fingerprint: fp.afp,
+            media_kind: fp.kind,
+            filename: file.name,
+            mime_type: file.type || "application/octet-stream",
+            byte_size: fp.byteSize,
+            creator_note: note,
+            capture_mode: "file_upload",
+          }),
+        });
+      } else {
+        const form = new FormData();
+        form.append("file", file);
+        form.append("creator_note", note);
+        form.append("capture_mode", "file_upload");
+        form.append("media_kind", fp.kind);
+        if (fp.phash) form.append("perceptual_hash", fp.phash);
+        if (fp.afp) form.append("audio_fingerprint", fp.afp);
+        res = await fetch("/v1/sign", { method: "POST", body: form });
+      }
+
+      const data = await res.json();
+      showResult(
+        data.trust_tier || data.status,
+        "badge-amber",
+        "Timestamped (" + (isPrivacyMode() ? "file stayed private on your device" : "uploaded") + "). Proof ID: " + data.proof_id,
+        data.proof_id,
+        null,
+        null,
+        data
+      );
+    }
+
+    async function verifyFile() {
+      const fileInput = document.getElementById("verifyFile");
+      if (!fileInput.files.length) return alert("Pick a file first.");
+      const file = fileInput.files[0];
+      const fp = await extractLocalFingerprints(file, file.type || "application/octet-stream");
+
+      let res;
+      if (isPrivacyMode()) {
+        res = await fetch("/v1/verify-hash", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sha256_exact: fp.sha256,
+            perceptual_hash: fp.phash,
+            audio_fingerprint: fp.afp,
+          }),
+        });
+      } else {
+        const form = new FormData();
+        form.append("file", file);
+        if (fp.phash) form.append("perceptual_hash", fp.phash);
+        if (fp.afp) form.append("audio_fingerprint", fp.afp);
+        res = await fetch("/v1/verify", { method: "POST", body: form });
+      }
+
+      const data = await res.json();
+      if (data.status === "VERIFIED_EXACT" || data.status === "VERIFIED_REENCODED") {
+        const isHigh = data.trust_tier && data.trust_tier !== "TIMESTAMPED_FILE";
+        showResult(
+          data.status + " — " + data.trust_tier,
+          isHigh ? "badge-green" : "badge-amber",
+          (data.trust_info ? data.trust_info.explanation : "") + " Proof ID: " + data.proof_id,
+          data.proof_id,
+          null,
+          null,
+          data
+        );
+      } else {
+        showResult("UNVERIFIED", "badge-red", data.reason || "No matching proof found.", null, null, null, data);
+      }
+    }
+
+    async function shareCurrentProof() {
+      if (!lastProofUrl) return;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: "Proof of Reality", text: "Verified media proof", url: lastProofUrl });
+          return;
+        } catch (e) {}
+      }
+      try {
+        await navigator.clipboard.writeText(lastProofUrl);
+        alert("Proof link copied: " + lastProofUrl);
+      } catch (e) {
+        prompt("Copy this proof link:", lastProofUrl);
+      }
+    }
+  </script>
+</body>
+</html>
