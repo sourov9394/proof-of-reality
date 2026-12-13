@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Proof of Reality — Anti-Spoof Capture &amp; Verify</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --border: #243044;
+      --text: #e6edf7;
+      --muted: #8ea0b8;
+      --accent: #3b82f6;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px 14px; }
+    .container { max-width: 980px; margin: 0 auto; }
+    h1 { margin: 0 0 8px; font-size: 28px; }
+    .subtitle { color: var(--muted); margin: 0 0 22px; font-size: 15px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+    .card h2 { margin: 0 0 6px; font-size: 18px; }
+    .tier-tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; margin-bottom: 10px; }
+    .tier-high { background: rgba(16,185,129,0.16); color: var(--green); }
+    .tier-mid { background: rgba(245,158,11,0.16); color: var(--amber); }
+    .card p { color: var(--muted); font-size: 13px; margin: 0 0 14px; line-height: 1.4; }
+    input[type="file"], input[type="text"] {
+      width: 100%; padding: 10px 12px; margin-bottom: 10px;
+      background: #0b0f17; border: 1px solid var(--border); border-radius: 8px; color: var(--text);
+    }
+    button, a.btn-link {
+      display: inline-block; text-align: center; text-decoration: none;
+      width: 100%; padding: 11px; border: none; border-radius: 8px;
+      background: var(--accent); color: white; font-weight: 600; cursor: pointer; font-size: 14px;
+      margin-bottom: 8px;
+    }
+    button.secondary { background: #1e293b; }
+    button.green { background: var(--green); color: #052e16; }
+    button:hover, a.btn-link:hover { opacity: 0.92; }
+    video {
+      width: 100%; border-radius: 10px; background: #000; border: 1px solid var(--border);
+      margin-bottom: 10px; display: none;
+    }
+    .challenge-box {
+      display: none; background: #0b0f17; border: 1px dashed var(--green);
+      border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; font-size: 12px; color: #a7f3d0;
+    }
+    .passkey-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #0b0f17; border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; margin-bottom: 10px; font-size: 12px; color: var(--muted);
+    }
+    .result {
+      margin-top: 22px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; display: none;
+    }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .badge-green { background: rgba(16,185,129,0.15); color: var(--green); }
+    .badge-amber { background: rgba(245,158,11,0.15); color: var(--amber); }
+    .badge-red { background: rgba(239,68,68,0.15); color: var(--red); }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .btn-row a, .btn-row button { flex: 1; min-width: 170px; }
+    pre {
+      background: #0b0f17; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; overflow-x: auto; font-size: 12px; color: #cbd5e1; margin: 10px 0 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Proof of Reality</h1>
+    <p class="subtitle">Anti-spoof live camera capture, hardware passkey signing, perceptual verification &amp; Merkle Ledger.</p>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. Live Camera Capture</h2>
+        <span class="tier-tag tier-high">HIGHEST TRUST — ANTI-SPOOF</span>
+        <p>Uses a single-use server challenge + optional FaceID/TouchID device passkey to prove a live physical capture.</p>
+
+        <div class="passkey-row">
+          <span id="passkeyStatus">Device Passkey: Not linked</span>
+          <button class="secondary" style="width:auto; padding:6px 10px; margin:0; font-size:12px;" onclick="registerPasskey()">Link Passkey</button>
+        </div>
+
+        <div id="challengeBox" class="challenge-box"></div>
+        <video id="cameraPreview" autoplay playsinline muted></video>
+        <canvas id="captureCanvas" style="display:none;"></canvas>
+        <input type="text" id="liveNote" placeholder="Optional note (e.g. Live street scene)" />
+        <button id="startCamBtn" class="secondary" onclick="startCamera()">Open Live Camera</button>
+        <button id="snapBtn" class="green" style="display:none;" onclick="snapAndSign()">Snap &amp; Sign Live Photo</button>
+      </div>
+
+      <div class="card">
+        <h2>2. Timestamp Existing File</h2>
+        <span class="tier-tag tier-mid">TIMESTAMP ONLY — ORIGIN UNVERIFIED</span>
+        <p>Proves this file existed at this exact time and wasn't edited later. Does not prove it wasn't AI-generated before upload.</p>
+        <input type="file" id="signFile" />
+        <input type="text" id="creatorNote" placeholder="Optional note" />
+        <button onclick="signUploadedFile()">Timestamp &amp; Sign File</button>
+      </div>
+
+      <div class="card">
+        <h2>3. Verify Any File</h2>
+        <p>Check a photo's Trust Tier, exact or compressed match, and Merkle Ledger proof.</p>
+        <input type="file" id="verifyFile" />
+        <button onclick="verifyFile()">Verify Authenticity</button>
+      </div>
+    </div>
+
+    <div class="result" id="resultBox">
+      <div id="statusBadge" class="badge"></div>
+      <div id="summaryText" style="font-size: 14px; margin-bottom: 12px;"></div>
+      <div class="btn-row">
+        <a id="shareLink" class="btn-link" style="display:none;" target="_blank">Open Public Proof Certificate</a>
+        <button id="nativeShareBtn" class="green" style="display:none;" onclick="shareCurrentProof()">Share Proof Link</button>
+        <a id="downloadLink" class="btn-link" style="display:none; background:#1e293b;" download="signed_capture.jpg">Download Signed Photo</a>
+      </div>
+      <pre id="jsonOut"></pre>
+    </div>
+  </div>
+
+  <script>
+    let activeStream = null;
+    let activeCameraLabel = "";
+    let activeChallenge = null;
+    let lastCapturedUrl = null;
+    let lastProofUrl = null;
+
+    function updatePasskeyUI() {
+      const credId = localStorage.getItem("por_passkey_id");
+      document.getElementById("passkeyStatus").textContent = credId
+        ? "Device Passkey: Linked (" + credId.slice(0, 10) + "...)"
+        : "Device Passkey: Not linked (optional)";
+    }
+    updatePasskeyUI();
+
+    function b64urlToBuf(str) {
+      const pad = "=".repeat((4 - (str.length % 4)) % 4);
+      const b64 = (str + pad).replace(/-/g, "+").replace(/_/g, "/");
+      const raw = atob(b64);
+      return Uint8Array.from(raw, c => c.charCodeAt(0)).buffer;
+    }
+
+    function bufToB64url(buf) {
+      const bytes = new Uint8Array(buf);
+      let bin = "";
+      bytes.forEach(b => bin += String.fromCharCode(b));
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    async function registerPasskey() {
+      if (!window.PublicKeyCredential) {
+        alert("WebAuthn Passkeys are not supported in this browser.");
+        return;
+      }
+      try {
+        const challenge = crypto.getRandomValues(new Uint8Array(32));
+        const userId = crypto.getRandomValues(new Uint8Array(16));
+        const cred = await navigator.credentials.create({
+          publicKey: {
+            challenge,
+            rp: { name: "Proof of Reality", id: window.location.hostname },
+            user: { id: userId, name: "creator@proof-of-reality", displayName: "Creator Device" },
+            pubKeyCredParams: [{ alg: -7, type: "public-key" }, { alg: -257, type: "public-key" }],
+            authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
+            timeout: 60000
+          }
+        });
+        localStorage.setItem("por_passkey_id", cred.id);
+        updatePasskeyUI();
+        alert("Device Passkey linked! Live captures can now be hardware-signed.");
+      } catch (err) {
+        alert("Passkey setup cancelled or unsupported: " + err.message);
+      }
+    }
+
+    async function signWithPasskey(nonceText) {
+      const credId = localStorage.getItem("por_passkey_id");
+      if (!credId || !window.PublicKeyCredential) return null;
+      try {
+        const challenge = new TextEncoder().encode(nonceText);
+        const assertion = await navigator.credentials.get({
+          publicKey: {
+            challenge,
+            rpId: window.location.hostname,
+            allowCredentials: [{ id: b64urlToBuf(credId), type: "public-key" }],
+            userVerification: "required",
+            timeout: 60000
+          }
+        });
+        return {
+          credentialId: credId,
+          signatureB64: bufToB64url(assertion.response.signature)
+        };
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function showResult(badgeText, badgeClass, summary, proofId, downloadUrl, data) {
+      const box = document.getElementById("resultBox");
+      const badge = document.getElementById("statusBadge");
+      const shareLink = document.getElementById("shareLink");
+      const nativeBtn = document.getElementById("nativeShareBtn");
+      const dlLink = document.getElementById("downloadLink");
+
+      badge.textContent = badgeText;
+      badge.className = "badge " + badgeClass;
+      document.getElementById("summaryText").textContent = summary;
+
+      if (proofId) {
+        lastProofUrl = window.location.origin + "/p/" + proofId;
+        shareLink.href = "/p/" + proofId;
+        shareLink.style.display = "inline-block";
+        nativeBtn.style.display = "inline-block";
+      } else {
+        lastProofUrl = null;
+        shareLink.style.display = "none";
+        nativeBtn.style.display = "none";
+      }
+
+      if (downloadUrl) {
+        dlLink.href = downloadUrl;
+        dlLink.download = (proofId || "capture") + ".jpg";
+        dlLink.style.display = "inline-block";
+      } else {
+        dlLink.style.display = "none";
+      }
+
+      document.getElementById("jsonOut").textContent = JSON.stringify(data, null, 2);
+      box.style.display = "block";
+    }
+
+    async function startCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("Camera access requires localhost or an HTTPS link.");
+        return;
+      }
+      try {
+        const chRes = await fetch("/v1/challenge");
+        activeChallenge = await chRes.json();
+
+        activeStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" },
+          audio: false
+        });
+        const track = activeStream.getVideoTracks()[0];
+        activeCameraLabel = track ? (track.label || "") : "";
+
+        const chBox = document.getElementById("challengeBox");
+        chBox.textContent = "Active Challenge Nonce: " + activeChallenge.nonce + " (expires in 90s)";
+        chBox.style.display = "block";
+
+        const video = document.getElementById("cameraPreview");
+        video.srcObject = activeStream;
+        video.style.display = "block";
+        document.getElementById("startCamBtn").style.display = "none";
+        document.getElementById("snapBtn").style.display = "block";
+      } catch (err) {
+        alert("Could not start live capture: " + err.message);
+      }
+    }
+
+    async function snapAndSign() {
+      if (!activeChallenge) {
+        alert("Challenge missing. Re-open camera.");
+        return;
+      }
+      const video = document.getElementById("cameraPreview");
+      const canvas = document.getElementById("captureCanvas");
+      canvas.width = video.videoWidth || 1280;
+      canvas.height = video.videoHeight || 720;
+      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      const passkeyProof = await signWithPasskey(activeChallenge.nonce);
+
+      canvas.toBlob(async (blob) => {
+        if (!blob) return alert("Failed to capture image.");
+        if (lastCapturedUrl) URL.revokeObjectURL(lastCapturedUrl);
+        lastCapturedUrl = URL.createObjectURL(blob);
+
+        const form = new FormData();
+        form.append("file", blob, "live_capture.jpg");
+        form.append("creator_note", document.getElementById("liveNote").value);
+        form.append("capture_mode", "live_camera");
+        form.append("challenge_id", activeChallenge.challenge_id);
+        form.append("camera_label", activeCameraLabel);
+        if (passkeyProof) {
+          form.append("webauthn_credential_id", passkeyProof.credentialId);
+          form.append("webauthn_signature_b64", passkeyProof.signatureB64);
+        }
+
+        const res = await fetch("/v1/sign", { method: "POST", body: form });
+        const data = await res.json();
+        if (!res.ok) {
+          showResult("REJECTED", "badge-red", data.detail || "Live capture rejected.", null, null, data);
+          return;
+        }
+        // Issue fresh challenge for next snap
+        const chRes = await fetch("/v1/challenge");
+        activeChallenge = await chRes.json();
+        document.getElementById("challengeBox").textContent = "Active Challenge Nonce: " + activeChallenge.nonce + " (expires in 90s)";
+
+        showResult(
+          data.trust_tier,
+          "badge-green",
+          "Live capture signed! Proof ID: " + data.proof_id + " (Merkle Leaf #" + data.merkle_leaf_index + ")",
+          data.proof_id,
+          lastCapturedUrl,
+          data
+        );
+      }, "image/jpeg", 0.92);
+    }
+
+    async function signUploadedFile() {
+      const fileInput = document.getElementById("signFile");
+      if (!fileInput.files.length) return alert("Pick a file first.");
+      const form = new FormData();
+      form.append("file", fileInput.files[0]);
+      form.append("creator_note", document.getElementById("creatorNote").value);
+      form.append("capture_mode", "file_upload");
+
+      const res = await fetch("/v1/sign", { method: "POST", body: form });
+      const data = await res.json();
+      showResult(
+        data.trust_tier || data.status,
+        "badge-amber",
+        "Timestamped only (origin unverified). Proof ID: " + data.proof_id,
+        data.proof_id,
+        null,
+        data
+      );
+    }
+
+    async function verifyFile() {
+      const fileInput = document.getElementById("verifyFile");
+      if (!fileInput.files.length) return alert("Pick a file first.");
+      const form = new FormData();
+      form.append("file", fileInput.files[0]);
+
+      const res = await fetch("/v1/verify", { method: "POST", body: form });
+      const data = await res.json();
+
+      if (data.status === "VERIFIED_EXACT" || data.status === "VERIFIED_REENCODED") {
+        const isHigh = data.trust_tier && data.trust_tier !== "TIMESTAMPED_FILE";
+        showResult(
+          data.status + " — " + data.trust_tier,
+          isHigh ? "badge-green" : "badge-amber",
+          (data.trust_info ? data.trust_info.explanation : "") + " Proof ID: " + data.proof_id,
+          data.proof_id,
+          null,
+          data
+        );
+      } else {
+        showResult("UNVERIFIED", "badge-red", data.reason || "No matching proof found.", null, null, data);
+      }
+    }
+
+    async function shareCurrentProof() {
+      if (!lastProofUrl) return;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: "Proof of Reality", text: "Verified media proof", url: lastProofUrl });
+          return;
+        } catch (e) {}
+      }
+      try {
+        await navigator.clipboard.writeText(lastProofUrl);
+        alert("Proof link copied: " + lastProofUrl);
+      } catch (e) {
+        prompt("Copy this proof link:", lastProofUrl);
+      }
+    }
+  </script>
+</body>
+</html>
